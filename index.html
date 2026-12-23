@@ -397,9 +397,19 @@
   #kartActionBadge {
     position: absolute; top: 34%; left: 50%; transform: translateX(-50%);
     font-family: 'Outfit', 'Black Han Sans', sans-serif;
-    font-size: clamp(22px, 5vw, 34px); font-weight: 900; color: #fff;
-    text-shadow: 0 0 20px rgba(0, 212, 255, 0.95), 0 3px 10px rgba(0,0,0,0.85);
-    display: none; pointer-events: none; white-space: nowrap;
+    font-size: clamp(16px, 4.2vw, 30px); font-weight: 900; color: #fff;
+    text-shadow: 0 0 18px rgba(0, 212, 255, 0.95), 0 3px 10px rgba(0,0,0,0.9);
+    display: none; pointer-events: none; text-align: center; max-width: 90vw;
+  }
+  @media (max-width: 560px) {
+    .k-slot { width: 50px; height: 50px; border-radius: 12px; }
+    .k-slot .ks-icon { font-size: 22px; }
+    .k-slot .ks-name { font-size: 8.5px; }
+    .k-slot.secondary { width: 38px; height: 38px; }
+    .k-slot.secondary .ks-icon { font-size: 17px; }
+    .hud-rank-bar { padding: 4px 8px; gap: 6px; }
+    .rank-big-num { font-size: 22px; }
+    .timer-col { font-size: 10px; }
   }
   #kartActionBadge.show { display: block; animation: pulsePop 0.45s ease-out; }
 
@@ -1458,34 +1468,52 @@ function createAsphaltTextures(asphaltHex, isNight) {
 }
 
 function createPineBranchTexture() {
-  // Procedural realistic alpha-masked alpine spruce bough silhouette (NOT a flat triangle!)
+  // Organic multi-tiered bushy Swiss Alpine spruce silhouette (layered flared boughs, NOT a smooth cone!)
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
   g.clearRect(0, 0, 256, 256);
-
-  // Draw dense layered drooping spruce branches & needles from top to bottom
   const cx = 128;
-  for (let row = 0; row < 28; row++) {
-    const t = row / 27; // 0 top -> 1 bottom
-    const y = 14 + t * 224;
-    const halfSpan = 10 + Math.pow(t, 0.82) * 108;
-    const needles = Math.floor(14 + t * 26);
-    for (let k = 0; k < needles; k++) {
-      const frac = (k / (needles - 1)) * 2 - 1;
-      const bx = cx + frac * halfSpan;
-      const droop = Math.abs(frac) * (10 + t * 18);
-      const len = 10 + t * 18 + Math.random() * 10;
-      const ang = Math.PI * 0.5 + frac * 0.65 + (Math.random() - 0.5) * 0.35;
-      const shade = Math.floor(175 + (1 - Math.abs(frac)) * 45 + (1 - t) * 35 - Math.random() * 30);
-      g.strokeStyle = `rgb(${Math.floor(shade * 0.85)}, ${Math.min(255, shade)}, ${Math.floor(shade * 0.88)})`;
-      g.lineWidth = 3.2 + (1 - t) * 1.4;
-      g.lineCap = 'round';
+
+  // Draw 7 overlapping irregular alpine spruce bough tiers from bottom to top
+  const tiers = [
+    { y: 215, w: 108, h: 48 },
+    { y: 182, w: 98,  h: 46 },
+    { y: 150, w: 86,  h: 44 },
+    { y: 118, w: 72,  h: 42 },
+    { y: 88,  w: 56,  h: 38 },
+    { y: 60,  w: 40,  h: 34 },
+    { y: 34,  w: 22,  h: 28 }
+  ];
+  for (let ti = 0; ti < tiers.length; ti++) {
+    const t = tiers[ti];
+    // Cluster irregular organic evergreen needle tufts along each drooping bough!
+    const tufts = 18 + Math.floor(t.w * 0.25);
+    for (let k = 0; k < tufts; k++) {
+      const frac = (k / (tufts - 1)) * 2 - 1;
+      const bx = cx + frac * t.w * (0.85 + Math.random() * 0.2);
+      const droop = Math.abs(frac) * 14 + (Math.random() - 0.5) * 10;
+      const by = t.y + droop - (1 - Math.abs(frac)) * t.h * 0.45;
+      const rx = 11 + Math.random() * 14 * (1 - ti * 0.08);
+      const ry = 8 + Math.random() * 10;
+      const lit = Math.floor(150 + (1 - ti / tiers.length) * 20 + (1 - Math.abs(frac)) * 35 + Math.random() * 45);
+      g.fillStyle = `rgb(${Math.floor(lit * 0.82)}, ${Math.min(255, lit)}, ${Math.floor(lit * 0.84)})`;
       g.beginPath();
-      g.moveTo(bx, y + droop * 0.4);
-      g.lineTo(bx + Math.cos(ang) * len * 0.75, y + droop + Math.sin(ang) * len);
-      g.stroke();
+      g.ellipse(bx, by, rx, ry, frac * 0.45, 0, Math.PI * 2);
+      g.fill();
+      // Fine jagged pine needle fronds poking outward
+      g.strokeStyle = g.fillStyle;
+      g.lineWidth = 2.6;
+      for (let f = 0; f < 3; f++) {
+        const a = Math.atan2(0.4 + Math.random() * 0.5, frac * 1.4 + (Math.random() - 0.5) * 0.6);
+        const l = 9 + Math.random() * 11;
+        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(a) * l, by + Math.sin(a) * l); g.stroke();
+      }
     }
   }
+  // Sharp spire tip at very top
+  g.fillStyle = 'rgb(185, 220, 188)';
+  g.beginPath(); g.moveTo(cx, 6); g.lineTo(cx - 12, 36); g.lineTo(cx + 12, 36); g.closePath(); g.fill();
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -1733,21 +1761,32 @@ function build3DWorld(track) {
   roadMesh.receiveShadow = true;
   worldGroup.add(roadMesh);
 
+  // Exact shared terrain elevation function so NO pine tree ever floats above a hillside!
+  const getValleyRise = (i, side, absOut) => {
+    const baseRise = absOut <= 0.2 ? -0.18
+      : absOut <= 18 ? ((absOut - 0.2) / 17.8) * (side < 0 ? 4.8 : 5.2)
+      : absOut <= 60 ? (side < 0 ? 4.8 : 5.2) + ((absOut - 18) / 42) * (side < 0 ? 24.2 : 26.8)
+      : (side < 0 ? 29 : 32) + ((absOut - 60) / 70) * (side < 0 ? 39 : 42);
+    const wave = side < 0
+      ? (Math.sin(i * 0.08) * 10 + Math.cos(i * 0.22) * 4)
+      : (Math.cos(i * 0.07) * 11 + Math.sin(i * 0.19) * 4);
+    const waveWeight = Math.max(0, Math.min(1, (absOut - 16) / 36));
+    return baseRise + wave * waveWeight;
+  };
+
   // 2. TEXTURED ALPINE VALLEY SLOPES
   const terrPos = [], terrUv = [], terrCol = [], terrIdx = [];
   const cNear = new THREE.Color(th.grassNear), cFar = new THREE.Color(th.grassFar), cRock = new THREE.Color(th.rockCol);
-  const prof = [[-130, 68, 2], [-60, 29, 1], [-18, 4.8, 0], [-0.15, -0.18, 0], [0.15, -0.18, 0], [18, 5.2, 0], [60, 32, 1], [130, 74, 2]];
+  const prof = [[-130, 2], [-60, 1], [-18, 0], [-0.15, 0], [0.15, 0], [18, 0], [60, 1], [130, 2]];
   const cpr = prof.length;
   for (let i = 0; i < n; i++) {
     const p = smp[i];
-    const wL = Math.sin(i * 0.08) * 10 + Math.cos(i * 0.22) * 4;
-    const wR = Math.cos(i * 0.07) * 11 + Math.sin(i * 0.19) * 4;
     for (let k = 0; k < cpr; k++) {
-      const [out, rise, cm] = prof[k];
+      const [out, cm] = prof[k];
       const side = out < 0 ? -1 : 1;
       const lat = side * p.hw + out;
-      const exH = rise > 10 ? (side < 0 ? wL : wR) : 0;
-      terrPos.push(p.x + p.right.x * lat, p.y + rise + exH, p.z + p.right.z * lat);
+      const yVal = p.y + getValleyRise(i, side, Math.abs(out));
+      terrPos.push(p.x + p.right.x * lat, yVal, p.z + p.right.z * lat);
       terrUv.push((out + 130) / 260, p.s / 180);
       const col = cm === 0 ? cNear : cm === 1 ? cFar : cRock;
       terrCol.push(col.r, col.g, col.b);
@@ -1808,14 +1847,14 @@ function build3DWorld(track) {
     const p = smp[i];
     for (const side of [-1, 1]) {
       for (let k = 0; k < 3; k++) {
-        const out = 2.4 + k * 14 + rng() * 14;
+        const out = 2.8 + k * 15 + rng() * 12;
         const lat = side * (p.hw + out);
-        const rise = out < 18 ? (out / 18) * 4.8 : 4.8 + ((out - 18) / 42) * 25;
+        const groundY = p.y + getValleyRise(i, side, out);
         trees.push({
-          x: p.x + p.right.x * lat + (rng() - 0.5) * 3.5,
-          y: p.y + rise - 1.0,
-          z: p.z + p.right.z * lat + (rng() - 0.5) * 3.5,
-          sc: 0.85 + rng() * 1.15, rot: rng() * Math.PI,
+          x: p.x + p.right.x * lat + (rng() - 0.5) * 2.5,
+          y: groundY - 1.4, // deeply rooted into slope!
+          z: p.z + p.right.z * lat + (rng() - 0.5) * 2.5,
+          sc: 0.85 + rng() * 1.1, rot: rng() * Math.PI,
           colHex: th.pinePalette[Math.floor(rng() * th.pinePalette.length)]
         });
       }
@@ -3250,26 +3289,26 @@ function poseXbotBones(b, r, now) {
   if (b.rUpLeg) b.rUpLeg.rotation.set(-kneeFlex * 0.65, -0.15, 0.22);
   if (b.rLeg)   b.rLeg.rotation.set(kneeFlex * 1.05, 0, 0);
 
-  // Expressive Arms: Coleman Slide Glove Reach vs Aero Tuck vs Carving Balance!
+  // Expressive Arms (Verified Mixamo T-Pose Signs: LeftArm -Z = DOWN, RightArm +Z = DOWN!)
   if (r.driftDir !== 0) {
-    // Reach inside hand toward the asphalt & swing outside arm out!
+    // Coleman Power-Slide: reach inside slide-glove arm down toward asphalt, outer arm balances!
     const leftSlide = r.driftDir < 0;
-    if (b.lArm)  b.lArm.rotation.set(leftSlide ? 0.85 : -0.25, 0, leftSlide ? 0.55 : 0.95);
-    if (b.lFore) b.lFore.rotation.set(0, 0, leftSlide ? -0.15 : -0.45);
-    if (b.rArm)  b.rArm.rotation.set(!leftSlide ? 0.85 : -0.25, 0, !leftSlide ? -0.55 : -0.95);
-    if (b.rFore) b.rFore.rotation.set(0, 0, !leftSlide ? 0.15 : 0.45);
+    if (b.lArm)  b.lArm.rotation.set(leftSlide ? 0.45 : -0.15, 0, leftSlide ? -1.15 : -0.45);
+    if (b.lFore) b.lFore.rotation.set(0, 0.25, leftSlide ? 0.15 : 0.4);
+    if (b.rArm)  b.rArm.rotation.set(!leftSlide ? 0.45 : -0.15, 0, !leftSlide ? 1.15 : 0.45);
+    if (b.rFore) b.rFore.rotation.set(0, -0.25, !leftSlide ? -0.15 : -0.4);
   } else if (r.tuckAmt > 0.35) {
-    // Tight aerodynamic speed tuck!
-    if (b.lArm)  b.lArm.rotation.set(0.65, 0.25, 1.15);
-    if (b.lFore) b.lFore.rotation.set(0, 0.9, 0.65);
-    if (b.rArm)  b.rArm.rotation.set(0.65, -0.25, -1.15);
-    if (b.rFore) b.rFore.rotation.set(0, -0.9, -0.65);
+    // Pro Downhill Aero Tuck: arms dropped tight beside chest & knees!
+    if (b.lArm)  b.lArm.rotation.set(0.55, 0.25, -1.28);
+    if (b.lFore) b.lFore.rotation.set(0, 0.9, 0.5);
+    if (b.rArm)  b.rArm.rotation.set(0.55, -0.25, 1.28);
+    if (b.rFore) b.rFore.rotation.set(0, -0.9, -0.5);
   } else {
-    // Classic wide downhill carving arms (matches the photo's outstretched balanced hands!)
-    if (b.lArm)  b.lArm.rotation.set(0.18, 0, 0.72 + r.steerVis * 0.25);
-    if (b.lFore) b.lFore.rotation.set(0, 0.25, -0.25);
-    if (b.rArm)  b.rArm.rotation.set(0.28, 0, -0.76 + r.steerVis * 0.25);
-    if (b.rFore) b.rFore.rotation.set(0, -0.25, 0.25);
+    // Exact Downhill Longboard Carving Stance from Reference Photo: arms angled DOWN ~45 deg!
+    if (b.lArm)  b.lArm.rotation.set(0.32, 0.1, -0.95 - r.steerVis * 0.16);
+    if (b.lFore) b.lFore.rotation.set(0, 0.25, 0.22);
+    if (b.rArm)  b.rArm.rotation.set(0.38, -0.1, 0.92 - r.steerVis * 0.16);
+    if (b.rFore) b.rFore.rotation.set(0, -0.25, -0.22);
   }
 }
 
